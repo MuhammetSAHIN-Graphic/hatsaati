@@ -1,8 +1,8 @@
-// Site ayarları (astro.config.mjs de aynı url'yi okur). Alan adı henüz alınmadı: hatsaati.com / .com.tr boştu (01.12.2026).
+// Site ayarları (astro.config.mjs de aynı url'yi okur). Alan adı: hatsaati.com.tr (01.12.2026, Domainhizmetleri).
 export const SITE = {
   ad: 'HatSaati',
-  alan: 'hatsaati.com',
-  url: 'https://hatsaati.com',
+  alan: 'hatsaati.com.tr',
+  url: 'https://hatsaati.com.tr',
   aciklama: 'İstanbul İETT ve İzmir ESHOT otobüs hareket saatleri: hafta içi, cumartesi ve pazar kalkış saatleri, sıradaki sefer ve ilk-son otobüs. Belediyelerin açık verisinden her gün güncellenir.',
   // AdSense yayıncı kimliği (diğer sitelerle aynı hesap). Site AdSense'te ayrıca eklenip onaylanmalı.
   adsenseKimlik: 'ca-pub-3688258370493835',

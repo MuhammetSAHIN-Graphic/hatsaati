@@ -29,7 +29,7 @@
 - `/istanbul/gece-otobusleri/` — 01:00–05:00 arası kalkışı olan hatlar.
 
 ## Yayına alma (bir kez)
-1. Alan adı al (01.12.2026'da hatsaati.com ve hatsaati.com.tr boştu) → `src/config/site.js` ve `public/robots.txt`; `wrangler.jsonc` → `routes` ile özel alan adı.
+1. Alan adı: **hatsaati.com.tr** (01.12.2026 Domainhizmetleri; kodda ayarlı). Kalan: Cloudflare zone + ad sunucuları, `wrangler.jsonc` → `routes` ile özel alan adı.
 2. GitHub'da açık depo (sınırsız Actions dakikası), `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` secret'ları.
 3. Actions her gün 04:17'de (Türkiye) veriyi çekip yayınlar.
 4. Search Console + AdSense'e siteyi ekle; iletisim@ adresi için Cloudflare Email Routing.
