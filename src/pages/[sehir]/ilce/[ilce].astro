@@ -1,0 +1,22 @@
+---
+// İlçe sayfası (yalnızca ilçe bilgisi olan şehirler: İzmir)
+import Duzen from '../../../layouts/Duzen.astro';
+import HatListesi from '../../../components/HatListesi.astro';
+import { sehirler, ilceler, kodSirala } from '../../../lib/veri.js';
+import { de } from '../../../lib/metin.js';
+
+export function getStaticPaths() {
+  return sehirler.flatMap((s) => ilceler(s.slug).map((i) => ({ params: { sehir: s.slug, ilce: i.slug }, props: { s, i } })));
+}
+const { s, i } = Astro.props;
+const hatlar = [...i.hatlar].sort(kodSirala);
+const baslik = `${i.ad} Otobüs Saatleri — ${s.isletme} ${i.ad} Hatları (${s.ad})`;
+const aciklama = `${s.ad} ${i.ad} ilçesine giden ve ${de(i.ad)}n kalkan ${hatlar.length} ${s.isletme} otobüs hattının hareket saatleri: ${hatlar.slice(0, 8).map((h) => h.kod).join(', ')}…`;
+---
+<Duzen baslik={baslik} aciklama={aciklama} kirinti={[{ ad: `${s.ad} ${s.isletme}`, url: `/${s.slug}/` }, { ad: i.ad, url: `/${s.slug}/ilce/${i.slug}/` }]}>
+  <Fragment slot="kahraman">
+    <h1>{i.ad} otobüs saatleri</h1>
+    <p class="giris">{s.ad} {i.ad} ilçesinden kalkan ya da ilçeye giden {hatlar.length} {s.isletme} hattı. Hattı seçin; hafta içi, cumartesi ve pazar saatlerini ve sıradaki seferi görün.</p>
+  </Fragment>
+  <HatListesi hatlar={hatlar} />
+</Duzen>

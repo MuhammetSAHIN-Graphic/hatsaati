@@ -1,0 +1,29 @@
+---
+import Duzen from '../layouts/Duzen.astro';
+import { sehirler } from '../lib/veri.js';
+import { tarihYazi, saatYazi } from '../lib/metin.js';
+---
+<Duzen baslik="Kaynaklar ve lisans" aciklama="HatSaati'ndeki otobüs saatlerinin alındığı açık veri kaynakları, lisansları ve güncelleme sıklığı." kirinti={[{ ad: 'Kaynaklar', url: '/kaynaklar/' }]}>
+  <h1>Kaynaklar ve lisans</h1>
+  <p class="giris">Sitedeki bütün saatler belediyelerin herkese açık veri servislerinden otomatik derlenir. Veriyi değiştirmeyiz; yalnızca okunur hale getirip sıradaki seferi hesaplarız.</p>
+  <table class="ozet-tablo">
+    <tbody>
+      {sehirler.map((s) => (
+        <tr>
+          <th>{s.ad} ({s.isletme})</th>
+          <td>
+            <a href={s.kaynakUrl} rel="nofollow noopener">{s.kaynak}</a><br />
+            Lisans: {s.lisans}<br />
+            Hat sayısı: {s.hatlar.length} · Son alınma: {tarihYazi(s.guncelleme, { gun: false })} {saatYazi(s.guncelleme)}
+            {s.kaynakTarihleri.length > 0 && <><br />Kaynağın tarife tarihleri: {s.kaynakTarihleri.join(', ')}</>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <h2>Önemli notlar</h2>
+  <div class="metin">
+    <p>Saatler hattın uç duraklarından planlanan kalkış saatleridir; trafik, arıza, hava koşulları ya da bayram tarifeleri nedeniyle gerçek kalkış farklı olabilir. Canlı araç konumu için İETT'nin ve ESHOT'un resmi uygulamalarını kullanın.</p>
+    <p>Bu site İETT'nin, ESHOT'un ya da belediyelerin resmi sitesi değildir ve onlarla bağlantılı değildir.</p>
+  </div>
+</Duzen>

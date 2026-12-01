@@ -1,0 +1,6 @@
+---
+interface Props { hat: { kod: string; sehir: string; tur: string }; buyuk?: boolean }
+const { hat, buyuk = false } = Astro.props;
+const sinif = ['rozet', hat.sehir, hat.tur === 'Metrobüs' ? 'metrobus' : '', /Koop/.test(hat.tur) ? 'koop' : '', buyuk ? 'buyuk' : ''].filter(Boolean).join(' ');
+---
+<span class={sinif}>{hat.kod}</span>

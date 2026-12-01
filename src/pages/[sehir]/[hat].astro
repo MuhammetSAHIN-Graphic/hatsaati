@@ -1,0 +1,211 @@
+---
+// Hat sayfası: /istanbul/500t-otobus-saatleri/
+// Not (Astro boşluk tuzağı): metin ile <a>/<b>/{ifade} arasında satır kırma; aynı satırda tut.
+import Duzen from '../../layouts/Duzen.astro';
+import Rozet from '../../components/Rozet.astro';
+import SaatTablosu from '../../components/SaatTablosu.astro';
+import HatListesi from '../../components/HatListesi.astro';
+import { sehirler, sehirBul, ilkSon, benzerHatlar, turKelime } from '../../lib/veri.js';
+import { GUN_TIPLERI } from '../../lib/saat.js';
+import { tarihYazi, de, slugYap } from '../../lib/metin.js';
+import { SITE } from '../../config/site.js';
+
+export function getStaticPaths() {
+  return sehirler.flatMap((s) => s.hatlar.map((h) => ({ params: { sehir: s.slug, hat: h.url.split('/')[2] }, props: { hat: h } })));
+}
+const { hat: h } = Astro.props;
+const sehir = sehirBul(h.sehir);
+const tur = turKelime(h);
+const Tur = tur[0].toLocaleUpperCase('tr-TR') + tur.slice(1);
+
+// Planlı kalkışı olmayan yön (ör. İzmir ring hatları, İETT'de tek uçtan planlanan hatlar) gösterilmez
+const yonlar = [0, 1].filter((y) => y !== h.planliDegil);
+const tekYon = h.planliDegil != null ? { yok: h.kalkis[h.planliDegil], var: h.kalkis[1 - h.planliDegil] } : null;
+const hiIlkSon = yonlar.map((y) => ({ y, ...ilkSon(h.saatler.hi?.[y]) })).filter((x) => x.ilk);
+const gunVar = Object.fromEntries(GUN_TIPLERI.map((g) => [g.kod, yonlar.some((y) => (h.saatler[g.kod]?.[y]?.length ?? 0) > 0)]));
+const aralik = h.aralik[yonlar[0]] ?? h.aralik[yonlar[1]];
+const benzer = benzerHatlar(h);
+
+const baslik = `${h.kod} ${h.ad} ${Tur} Saatleri`;
+const ilk0 = hiIlkSon[0];
+const aciklama = `${sehir.isletme} ${h.kod} ${h.ad} ${tur} hareket saatleri: hafta içi, cumartesi ve pazar kalkış saatleri${ilk0 ? `, ${de(h.kalkis[ilk0.y])}n ilk sefer ${ilk0.ilk}, son sefer ${ilk0.son}` : ''}. Sıradaki sefer ve sefer aralığı.`;
+
+// Sık sorulan sorular (verinin kendisinden)
+const sss = [];
+for (const x of hiIlkSon) {
+  sss.push({ s: `${h.kod} ilk ${tur} ${h.kalkis[x.y]} kalkışı saat kaçta?`, c: `Hafta içi ${h.kalkis[x.y]} kalkışlı ilk ${h.kod} seferi ${x.ilk}, son sefer ${x.son}.` });
+}
+if (tekYon) sss.push({ s: `${h.kod} ${tekYon.yok} kalkış saatleri neden yok?`, c: `${sehir.isletme} bu hat için yalnızca ${tekYon.var} tarafındaki kalkış saatlerini planlıyor. ${tekYon.yok} tarafında araçlar karşı uçtan gelişlerine göre döner${h.sure ? `; ${tekYon.var} kalkışından yaklaşık ${h.sure} dakika sonra ${tekYon.yok} tarafından dönüş beklenebilir` : ''}.` });
+if (aralik) sss.push({ s: `${h.kod} kaç dakikada bir geçiyor?`, c: `Hafta içi gündüz saatlerinde (07:00–20:00) seferler tipik olarak yaklaşık ${aralik} dakika arayla planlanmıştır; sabah erken ve gece saatlerinde aralık açılabilir.` });
+sss.push({
+  s: `${h.kod} hafta sonu çalışıyor mu?`,
+  c: [
+    gunVar.ct ? `Cumartesi ${h.seferSayisi.ct} sefer` : 'Cumartesi planlanmış sefer yok',
+    gunVar.pz ? `pazar ${h.seferSayisi.pz} sefer var.` : 'pazar planlanmış sefer yok.',
+  ].join(', '),
+});
+if (h.sure) sss.push({ s: `${h.kod} ${h.bas} – ${h.bit} arası kaç dakika?`, c: `Planlanan sefer süresi yaklaşık ${h.sure} dakikadır${h.uzunluk ? `; hat uzunluğu ${String(h.uzunluk).replace('.', ',')} km` : ''}. Trafiğe göre değişebilir.` });
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: sss.map((x) => ({ '@type': 'Question', name: x.s, acceptedAnswer: { '@type': 'Answer', text: x.c } })),
+  },
+];
+const veri = { s: h.saatler, v: h.varyantlar ?? [], k: h.kalkis, y: yonlar };
+---
+<Duzen baslik={baslik} aciklama={aciklama} kirinti={[{ ad: `${sehir.ad} ${sehir.isletme}`, url: `/${sehir.slug}/` }, { ad: `${h.kod} ${Tur} Saatleri`, url: h.url }]} ld={ld}>
+  <Fragment slot="kahraman">
+    <div class="basliksatir">
+      <Rozet hat={h} buyuk />
+      <h1>{h.kod} {h.ad} {Tur} Saatleri</h1>
+    </div>
+    <p class="giris">{sehir.isletme} {h.kod} hattının hafta içi, cumartesi ve pazar kalkış saatleri. Saatler {sehir.ad} büyükşehir belediyesinin açık verisinden alınır; son güncelleme {tarihYazi(sehir.guncelleme, { gun: false })}.</p>
+    <ul class="cipler">
+      {hiIlkSon.map((x) => <li>{h.kalkis[x.y]}: ilk <b>{x.ilk}</b> · son <b>{x.son}</b></li>)}
+      {aralik && <li>Sefer aralığı: <b>~{aralik} dk</b></li>}
+      {h.sure && <li>Sefer süresi: <b>~{h.sure} dk</b></li>}
+      {h.uzunluk && <li>Hat uzunluğu: <b>{String(h.uzunluk).replace('.', ',')} km</b></li>}
+    </ul>
+    <div class="pano" id="pano" aria-live="polite">
+      {yonlar.map((y) => (
+        <section class="pano-yon" data-yon={y}>
+          <h2>Sıradaki sefer · <b>{h.kalkis[y]}</b> kalkış</h2>
+          <div class="pano-icerik"><p class="pano-bos">Sıradaki seferler hesaplanıyor…</p></div>
+        </section>
+      ))}
+    </div>
+    {tekYon && <p class="pano-not">{h.ring ? 'Ring hattı: ' : ''}{sehir.isletme} bu hat için yalnızca {tekYon.var} kalkış saatlerini planlıyor. {tekYon.yok} tarafında araçlar varışa göre döner{h.sure ? `; ${tekYon.var} kalkışından yaklaşık ${h.sure} dakika sonra` : ''}.</p>}
+    <p class="pano-not">Planlanan kalkış saatine göre, Türkiye saatiyle hesaplanır. Resmi tatil ve bayramlarda farklı tarife uygulanabilir.</p>
+  </Fragment>
+
+  <div class="sekmeler" role="tablist" aria-label="Gün seçimi" hidden>
+    {GUN_TIPLERI.map((g) => <button type="button" role="tab" data-gun={g.kod} aria-selected="false">{g.ad}<small>{h.seferSayisi[g.kod]}</small></button>)}
+  </div>
+
+  {GUN_TIPLERI.map((g) => (
+    <section class="gun" data-gun={g.kod} id={`gun-${g.kod}`}>
+      <h2>{h.kod} {g.uzun} saatleri</h2>
+      {gunVar[g.kod] ? (
+        <div class="yonler">
+          {yonlar.map((y) => (
+            <SaatTablosu saatler={h.saatler[g.kod]?.[y] ?? []} baslik={`${h.kalkis[y]} → ${h.kalkis[1 - y]}`} ek={`${h.kalkis[y]} kalkış`} varyantlar={h.varyantlar ?? []} />
+          ))}
+        </div>
+      ) : (
+        <p class="bos">{g.ad} günü bu hatta planlanmış sefer bulunmuyor.</p>
+      )}
+    </section>
+  ))}
+
+  {(h.duyurular?.length > 0 || h.notlar?.length > 0) && (
+    <div class="uyari">
+      <h3>Hat duyuruları</h3>
+      <ul>
+        {h.notlar?.map((n) => <li>{n}</li>)}
+        {h.duyurular?.map((d) => <li>{d.baslik.toLocaleLowerCase('tr-TR').replace(/^(\p{L})/u, (x) => x.toLocaleUpperCase('tr-TR'))}{d.bit && <> ({d.bas && tarihYazi(d.bas + 'T00:00', { gun: false, yil: false }) + ' – '}{tarihYazi(d.bit + 'T00:00', { gun: false })})</>}</li>)}
+      </ul>
+    </div>
+  )}
+
+  <h2>{h.kod} hat bilgileri</h2>
+  <table class="ozet-tablo">
+    <tbody>
+      <tr><th>Hat</th><td>{h.kod} {h.ad}</td></tr>
+      <tr><th>İşletme</th><td>{sehir.isletmeUzun}</td></tr>
+      <tr><th>Araç türü</th><td>{h.tur}{h.araclar?.length ? ` (${h.araclar.join(', ')})` : ''}</td></tr>
+      {h.guzergah && <tr><th>Güzergah</th><td>{h.guzergah}</td></tr>}
+      {h.ilceler?.length > 0 && <tr><th>İlçeler</th><td>{h.ilceler.map((i, n) => <>{n > 0 && ', '}<a href={`/${sehir.slug}/ilce/${slugYap(i)}/`}>{i}</a></>)}</td></tr>}
+      {h.tarife && <tr><th>Tarife</th><td>{h.tarife}</td></tr>}
+      {h.uzunluk && <tr><th>Hat uzunluğu</th><td>{String(h.uzunluk).replace('.', ',')} km</td></tr>}
+      {h.sure && <tr><th>Planlanan sefer süresi</th><td>yaklaşık {h.sure} dakika</td></tr>}
+      <tr><th>Günlük sefer sayısı</th><td>Hafta içi {h.seferSayisi.hi}, cumartesi {h.seferSayisi.ct}, pazar {h.seferSayisi.pz}</td></tr>
+      {h.ozellik?.toplam > 0 && h.ozellik.engelli > 0 && <tr><th>Erişilebilirlik</th><td>Seferlerin %{Math.round((100 * h.ozellik.engelli) / h.ozellik.toplam)}'i engelli erişimine uygun araçla{h.ozellik.bisiklet > 0 ? `; %${Math.round((100 * h.ozellik.bisiklet) / h.ozellik.toplam)}'i bisiklet aparatlı` : ''}</td></tr>}
+      {h.ring && <tr><th>Hat tipi</th><td>Ring hattı</td></tr>}
+      {h.sezon && <tr><th>Tarife dönemi</th><td>{h.sezon} tarifesi</td></tr>}
+    </tbody>
+  </table>
+
+  <h2>Sık sorulan sorular</h2>
+  <div class="sss">
+    {sss.map((x) => (<details><summary>{x.s}</summary><p>{x.c}</p></details>))}
+  </div>
+
+  {benzer.length > 0 && (
+    <>
+      <h2>{h.bas} ve {h.bit} hatları</h2>
+      <HatListesi hatlar={benzer} />
+    </>
+  )}
+
+  <p class="giris" style="margin-top:28px">Kaynak: <a href={sehir.kaynakUrl} rel="nofollow noopener">{sehir.kaynak}</a> ({sehir.lisans}). Saatler planlanan kalkış saatleridir; canlı araç konumu için {sehir.isletme} uygulamasını kullanabilirsiniz. Hatalı bir bilgi görürseniz <a href="/hakkinda/">bize bildirin</a>.</p>
+
+  <script type="application/json" id="sefer-veri" set:html={JSON.stringify(veri)} />
+</Duzen>
+
+<script>
+  import { servisDakikalari, saatYaz } from '../../lib/saat.js';
+  const veri = JSON.parse(document.getElementById('sefer-veri')!.textContent!);
+  const GUN = ['pz', 'hi', 'hi', 'hi', 'hi', 'hi', 'ct'];
+  // Türkiye saati (UTC+3, yaz saati yok)
+  const tr = new Date(Date.now() + 3 * 3600e3);
+  const simdi = tr.getUTCHours() * 60 + tr.getUTCMinutes();
+  const bugun = GUN[tr.getUTCDay()];
+  const gunTipi = (fark: number) => GUN[(tr.getUTCDay() + fark + 7) % 7];
+
+  // Dün (gece yarısını geçen seferler), bugün ve yarın
+  function siradakiler(yon: number, adet = 3) {
+    const aday: { d: number; s: string; gun: number }[] = [];
+    for (const fark of [-1, 0, 1]) {
+      const liste: string[] = veri.s[gunTipi(fark)]?.[yon] ?? [];
+      servisDakikalari(liste).forEach((d, i) => aday.push({ d: d + fark * 1440, s: liste[i], gun: fark }));
+    }
+    return aday.filter((x) => x.d >= simdi).sort((a, b) => a.d - b.d).slice(0, adet);
+  }
+  const kalanYaz = (dk: number) => (dk < 1 ? 'şimdi' : dk < 60 ? `<b>${dk} dk</b> sonra` : `<b>${Math.floor(dk / 60)} sa ${dk % 60} dk</b> sonra`);
+  for (const bolum of document.querySelectorAll<HTMLElement>('.pano-yon')) {
+    const yon = +bolum.dataset.yon!;
+    const s = siradakiler(yon);
+    const ic = bolum.querySelector('.pano-icerik')!;
+    if (!s.length) {
+      ic.innerHTML = '<p class="pano-bos">Önümüzdeki 24 saatte planlanmış sefer yok.</p>';
+      continue;
+    }
+    ic.innerHTML = s
+      .map((x) => {
+        const v = x.s.split('*')[1];
+        const vAd = v ? veri.v[+v - 1] : '';
+        const gun = x.d >= 1440 ? ' <span class="vary">yarın</span>' : '';
+        return `<div class="pano-satir"><span class="saat">${saatYaz(x.d)}</span><span class="kalan">${kalanYaz(x.d - simdi)}${gun}${vAd ? ` <span class="vary">(${vAd})</span>` : ''}</span></div>`;
+      })
+      .join('');
+  }
+
+  // Gün sekmeleri: bugünün tarifesi açık gelir
+  const sekmeler = document.querySelector<HTMLElement>('.sekmeler')!;
+  const gunler = [...document.querySelectorAll<HTMLElement>('section.gun')];
+  function sec(kod: string) {
+    sekmeler.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.gun === kod)));
+    gunler.forEach((g) => (g.hidden = g.dataset.gun !== kod));
+  }
+  sekmeler.hidden = false;
+  sekmeler.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (b) sec(b.dataset.gun!);
+  });
+  sec(location.hash.startsWith('#gun-') ? location.hash.slice(5) : bugun);
+
+  // Bugünün tablosunda geçen seferleri soluklaştır, sıradakini işaretle
+  document.querySelectorAll<HTMLElement>(`section.gun[data-gun="${bugun}"] table.saatler`).forEach((t) => {
+    let isaretlendi = false;
+    t.querySelectorAll<HTMLElement>('span[data-d]').forEach((sp) => {
+      const d = +sp.dataset.d!;
+      if (d < simdi) sp.classList.add('gecti');
+      else if (!isaretlendi) {
+        sp.classList.add('siradaki');
+        isaretlendi = true;
+      }
+    });
+  });
+</script>

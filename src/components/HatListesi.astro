@@ -1,0 +1,19 @@
+---
+import Rozet from './Rozet.astro';
+import { turKelime } from '../lib/veri.js';
+interface Props { hatlar: any[]; alt?: 'aralik' | 'sehir' | 'yok' }
+const { hatlar, alt = 'aralik' } = Astro.props;
+const altYazi = (h) => {
+  if (alt === 'yok') return '';
+  if (alt === 'sehir') return `${h.sehir === 'izmir' ? 'İzmir' : 'İstanbul'} · ${turKelime(h)} saatleri`;
+  const a = h.planliDegil === 0 ? h.aralik[1] : h.aralik[0] ?? h.aralik[1];
+  return a ? `Hafta içi yaklaşık ${a} dk arayla` : `${h.seferSayisi.hi} sefer (hafta içi)`;
+};
+---
+<ul class="hat-listesi">
+  {hatlar.map((h) => (
+    <li data-ara={`${h.kod} ${h.ad}`.toLocaleLowerCase('tr-TR')}>
+      <a href={h.url}><Rozet hat={h} /><span class="ad">{h.ad}{altYazi(h) && <small>{altYazi(h)}</small>}</span></a>
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,29 @@
+---
+import { saateGore, servisDakikalari } from '../lib/saat.js';
+interface Props { saatler: string[]; baslik: string; ek?: string; varyantlar?: string[] }
+const { saatler, baslik, ek = '', varyantlar = [] } = Astro.props;
+const dk = servisDakikalari(saatler);
+let i = 0;
+const gruplar = saateGore(saatler).map(([h, liste]) => [h, liste.map((s) => ({ s: s.slice(0, 5), v: s.split('*')[1] ?? '', d: dk[i++] }))] as const);
+const kullanilan = [...new Set(saatler.map((s) => s.split('*')[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
+---
+<div class="tablo-kart">
+  <h3><span>{baslik}</span><small>{saatler.length ? `${saatler.length} sefer${ek ? ' · ' + ek : ''}` : 'sefer yok'}</small></h3>
+  {saatler.length === 0 ? (
+    <p class="dipnot">Bu gün ve yönde planlanmış kalkış yok.</p>
+  ) : (
+    <table class="saatler">
+      <tbody>
+        {gruplar.map(([h, liste]) => (
+          <tr>
+            <th scope="row">{h}</th>
+            <td>{liste.map((x) => (x.v ? <span class="v" data-d={x.d} title={varyantlar[+x.v - 1]}>{x.s.slice(3)}<sup>{x.v}</sup></span> : <span data-d={x.d}>{x.s.slice(3)}</span>))}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  {kullanilan.length > 0 && (
+    <p class="dipnot">{kullanilan.map((n) => (<><b>{n}</b> {varyantlar[n - 1]} güzergahlı sefer. </>))}</p>
+  )}
+</div>

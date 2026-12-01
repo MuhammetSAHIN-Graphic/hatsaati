@@ -1,0 +1,41 @@
+---
+import Duzen from '../layouts/Duzen.astro';
+import Arama from '../components/Arama.astro';
+import HatListesi from '../components/HatListesi.astro';
+import { SITE } from '../config/site.js';
+import { sehirler, tumHatlar } from '../lib/veri.js';
+
+// Öne çıkan hatlar: hafta içi en çok seferi olanlar (her şehirden)
+const onde = sehirler.flatMap((s) => [...s.hatlar].sort((a, b) => b.seferSayisi.hi - a.seferSayisi.hi).slice(0, 12));
+const renk = { istanbul: 'var(--istanbul)', izmir: 'var(--izmir)' };
+---
+<Duzen baslik={`${SITE.ad} — İstanbul ve İzmir Otobüs Saatleri, Sıradaki Sefer`} aciklama={SITE.aciklama}>
+  <Fragment slot="kahraman">
+    <h1>Otobüs kaçta kalkıyor? Hat numarasını yazın.</h1>
+    <p class="giris">İstanbul İETT ve İzmir ESHOT'un {tumHatlar.length.toLocaleString('tr-TR')} hattının hafta içi, cumartesi ve pazar kalkış saatleri. Her hat sayfasında sıradaki sefer ve kaç dakika kaldığı.</p>
+    <Arama />
+  </Fragment>
+
+  <h2>Şehirler</h2>
+  <div class="sehirler">
+    {sehirler.map((s) => (
+      <a class="sehir-kart" href={`/${s.slug}/`} style={`--r:${renk[s.slug]}`}>
+        <h3>{s.ad} {s.isletme} otobüs saatleri</h3>
+        <p>{s.isletmeUzun}</p>
+        <div class="rakamlar">
+          <div><b class="sayi">{s.hatlar.length}</b><small>hat</small></div>
+          <div><b class="sayi">{s.hatlar.reduce((t, h) => t + h.seferSayisi.hi, 0).toLocaleString('tr-TR')}</b><small>hafta içi kalkış</small></div>
+        </div>
+      </a>
+    ))}
+  </div>
+
+  <h2>En sık sefer yapan hatlar</h2>
+  <HatListesi hatlar={onde} alt="sehir" />
+
+  <h2>Nasıl çalışır?</h2>
+  <div class="metin">
+    <p>Saatler İstanbul Büyükşehir Belediyesi'nin ve İzmir Büyükşehir Belediyesi'nin açık veri servislerinden her gün otomatik alınır. Hat sayfası açıldığında telefonunuzun saatine göre sıradaki üç sefer ve kalkışa kalan süre hesaplanır; o günün tablosunda kaçırdığınız seferler soluk, sıradaki sefer sarı görünür.</p>
+    <p>Gösterilen saatler hattın uç duraklarından <b>planlanan</b> kalkış saatleridir. Ara duraklara varış trafiğe göre değişir; bayram ve özel günlerde belediyeler farklı tarife uygulayabilir.</p>
+  </div>
+</Duzen>

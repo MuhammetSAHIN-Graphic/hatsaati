@@ -1,0 +1,61 @@
+---
+// Uç durak sayfası: "Kadıköy'den kalkan otobüsler" — o duraktan başlayan/biten bütün hatlar ve sıradaki kalkışlar
+import Duzen from '../../../layouts/Duzen.astro';
+import Rozet from '../../../components/Rozet.astro';
+import { sehirler, ucDuraklar, ilkSon, kodSirala } from '../../../lib/veri.js';
+import { de, slugYap } from '../../../lib/metin.js';
+
+export function getStaticPaths() {
+  return sehirler.flatMap((s) => ucDuraklar(s.slug).filter((d) => d.hatlar.length >= 2).map((d) => ({ params: { sehir: s.slug, durak: d.slug }, props: { s, d } })));
+}
+const { s, d } = Astro.props;
+const satirlar = [...d.hatlar].sort(kodSirala).map((h) => {
+  const y = slugYap(h.bas) === d.slug ? 0 : 1; // bu duraktan kalkış yönü
+  if (h.planliDegil === y) return { h, y, hedef: h.kalkis[1 - y], is: null, saatler: null };
+  return { h, y, hedef: h.kalkis[1 - y], is: ilkSon(h.saatler.hi?.[y]), saatler: { hi: h.saatler.hi?.[y] ?? [], ct: h.saatler.ct?.[y] ?? [], pz: h.saatler.pz?.[y] ?? [] } };
+});
+const baslik = `${d.ad} Otobüs Saatleri — ${de(d.ad)}n Kalkan ${d.hatlar.length} Hat (${s.ad})`;
+const aciklama = `${s.ad} ${d.ad} durağından kalkan ${d.hatlar.length} ${s.isletme} hattı: ${satirlar.slice(0, 6).map((x) => x.h.kod).join(', ')}… Her hattın ilk-son seferi ve sıradaki kalkış saati.`;
+---
+<Duzen baslik={baslik} aciklama={aciklama} kirinti={[{ ad: `${s.ad} ${s.isletme}`, url: `/${s.slug}/` }, { ad: d.ad, url: `/${s.slug}/durak/${d.slug}/` }]}>
+  <Fragment slot="kahraman">
+    <h1>{d.ad} otobüs saatleri</h1>
+    <p class="giris">{de(d.ad)}n kalkan ya da {d.ad} güzergahının ucunda olan {d.hatlar.length} {s.isletme} hattı. Her satırda o hattın bu duraktan hafta içi ilk ve son seferi ile sıradaki kalkış saati yer alır.</p>
+  </Fragment>
+
+  <div class="tablo-kart">
+    <table class="ozet-tablo" style="border:0;box-shadow:none">
+      <thead><tr><th>Hat</th><th>Yön</th><th>İlk – son (hafta içi)</th><th>Sıradaki</th></tr></thead>
+      <tbody>
+        {satirlar.map((x) => (
+          <tr>
+            <td><a href={x.h.url}><Rozet hat={x.h} /></a></td>
+            <td><a href={x.h.url}>{x.hedef} yönü</a></td>
+            {x.saatler ? (
+              <>
+                <td class="sayi">{x.is ? `${x.is.ilk} – ${x.is.son}` : '—'}</td>
+                <td class="sayi siradaki-hucre" data-saatler={JSON.stringify(x.saatler)}>—</td>
+              </>
+            ) : (
+              <td colspan="2"><small>Bu uçtan planlı kalkış yok; araçlar {x.hedef} tarafından gelişe göre döner</small></td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="giris" style="margin-top:14px">Saatler hattın bu uç duraktan planlanan kalkış saatleridir. Ara duraklardan geçiş saati trafiğe göre değişir.</p>
+</Duzen>
+<script>
+  import { servisDakikalari, saatYaz } from '../../../lib/saat.js';
+  const GUN = ['pz', 'hi', 'hi', 'hi', 'hi', 'hi', 'ct'];
+  const tr = new Date(Date.now() + 3 * 3600e3);
+  const simdi = tr.getUTCHours() * 60 + tr.getUTCMinutes();
+  document.querySelectorAll<HTMLElement>('.siradaki-hucre').forEach((td) => {
+    const s = JSON.parse(td.dataset.saatler!);
+    const aday: number[] = [];
+    for (const fark of [-1, 0, 1]) servisDakikalari(s[GUN[(tr.getUTCDay() + fark + 7) % 7]] ?? []).forEach((d: number) => aday.push(d + fark * 1440));
+    const sonraki = aday.filter((d) => d >= simdi).sort((a, b) => a - b)[0];
+    if (sonraki != null) td.innerHTML = `<b>${saatYaz(sonraki)}</b> <small>(${sonraki - simdi < 60 ? sonraki - simdi + ' dk' : Math.floor((sonraki - simdi) / 60) + ' sa ' + ((sonraki - simdi) % 60) + ' dk'})</small>`;
+  });
+</script>

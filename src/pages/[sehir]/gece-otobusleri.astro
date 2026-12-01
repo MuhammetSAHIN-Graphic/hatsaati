@@ -1,0 +1,43 @@
+---
+// Gece otobüsleri: 01:00–05:00 arası kalkışı olan hatlar (İzmir'de ayrıca "Baykuş" hatları)
+import Duzen from '../../layouts/Duzen.astro';
+import Rozet from '../../components/Rozet.astro';
+import { sehirler, kodSirala } from '../../lib/veri.js';
+import { dakika } from '../../lib/saat.js';
+
+export function getStaticPaths() {
+  return sehirler.map((s) => ({ params: { sehir: s.slug }, props: { s } }));
+}
+const { s } = Astro.props;
+const geceMi = (t) => { const d = dakika(t); return d >= 60 && d < 300; };
+const hatlar = s.hatlar
+  .filter((h) => h.gece)
+  .sort(kodSirala)
+  .map((h) => ({ h, gece: [0, 1].map((y) => (h.saatler.hi?.[y] ?? []).map((t) => t.slice(0, 5)).filter(geceMi)) }));
+const baslik = `${s.ad} Gece Otobüsleri ve Saatleri (${hatlar.length} Hat)`;
+const aciklama = `${s.ad}'de gece 01:00 ile 05:00 arasında kalkışı olan ${hatlar.length} ${s.isletme} otobüs hattı ve gece sefer saatleri.`;
+---
+<Duzen baslik={baslik} aciklama={aciklama} kirinti={[{ ad: `${s.ad} ${s.isletme}`, url: `/${s.slug}/` }, { ad: 'Gece otobüsleri', url: `/${s.slug}/gece-otobusleri/` }]}>
+  <Fragment slot="kahraman">
+    <h1>{s.ad} gece otobüsleri</h1>
+    <p class="giris">Gece 01:00 ile 05:00 arasında en az bir planlı kalkışı olan {hatlar.length} {s.isletme} hattı. Saatler hafta içi tarifesine göredir; hafta sonu için hat sayfasına bakın.</p>
+  </Fragment>
+  {hatlar.length === 0 ? (
+    <p class="bos">Şu an bu şehirde gece 01:00–05:00 arası kalkışı olan hat görünmüyor.</p>
+  ) : (
+    <div class="tablo-kart">
+      <table class="ozet-tablo" style="border:0;box-shadow:none">
+        <thead><tr><th>Hat</th><th>Güzergah</th><th>Gece kalkışları (hafta içi)</th></tr></thead>
+        <tbody>
+          {hatlar.map(({ h, gece }) => (
+            <tr>
+              <td><a href={h.url}><Rozet hat={h} /></a></td>
+              <td><a href={h.url}>{h.ad}</a></td>
+              <td class="sayi">{[0, 1].filter((y) => gece[y].length).map((y) => <div><small>{h.kalkis[y]}:</small> {gece[y].join(' · ')}</div>)}{!gece[0].length && !gece[1].length && <small>Yalnızca hafta sonu</small>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</Duzen>

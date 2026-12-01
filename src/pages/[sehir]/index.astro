@@ -1,0 +1,97 @@
+---
+// Şehir sayfası: tüm hatlar + uç duraklara göre + (İzmir) ilçelere göre
+import Duzen from '../../layouts/Duzen.astro';
+import Arama from '../../components/Arama.astro';
+import HatListesi from '../../components/HatListesi.astro';
+import { sehirler, ucDuraklar, ilceler, kodSirala } from '../../lib/veri.js';
+import { tarihYazi, saatYazi, slugYap } from '../../lib/metin.js';
+
+export function getStaticPaths() {
+  return sehirler.map((s) => ({ params: { sehir: s.slug }, props: { s } }));
+}
+const { s } = Astro.props;
+const hatlar = [...s.hatlar].sort(kodSirala);
+const metrobus = hatlar.filter((h) => h.tur === 'Metrobüs');
+const duraklar = ucDuraklar(s.slug).filter((d) => d.hatlar.length >= 3).slice(0, 60);
+const ilceListe = ilceler(s.slug);
+const toplamSefer = hatlar.reduce((t, h) => t + h.seferSayisi.hi, 0);
+// Hat kodunun ilk karakterine göre gruplar (1.., 2.., A..)
+const gruplar = new Map();
+for (const h of hatlar) {
+  const k = /^\d/.test(h.kod) ? `${h.kod[0]}…` : h.kod[0].toLocaleUpperCase('tr-TR');
+  if (!gruplar.has(k)) gruplar.set(k, []);
+  gruplar.get(k).push(h);
+}
+const baslik = `${s.ad} ${s.isletme} Otobüs Saatleri — Tüm Hatlar`;
+const aciklama = `${s.ad} ${s.isletme} otobüs hareket saatleri: ${hatlar.length} hattın hafta içi, cumartesi ve pazar kalkış saatleri, ilk ve son otobüs, sıradaki sefer. Her gün güncellenir.`;
+const ld = [{
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: baslik,
+  numberOfItems: hatlar.length,
+  itemListElement: hatlar.slice(0, 100).map((h, i) => ({ '@type': 'ListItem', position: i + 1, name: `${h.kod} ${h.ad}`, url: new URL(h.url, Astro.site).href })),
+}];
+---
+<Duzen baslik={baslik} aciklama={aciklama} kirinti={[{ ad: `${s.ad} ${s.isletme}`, url: `/${s.slug}/` }]} ld={ld}>
+  <Fragment slot="kahraman">
+    <h1>{s.ad} {s.isletme} otobüs saatleri</h1>
+    <p class="giris">{s.ad}'deki {hatlar.length} {s.isletme} hattının hafta içi, cumartesi ve pazar hareket saatleri. Hat numarasını ya da durak adını yazın; sayfada sıradaki seferi ve kaç dakika kaldığını görün.</p>
+    <Arama sehir={s.slug} />
+    <ul class="cipler">
+      <li><b>{hatlar.length}</b> hat</li>
+      <li>Hafta içi <b>{toplamSefer.toLocaleString('tr-TR')}</b> planlı kalkış</li>
+      <li>Güncelleme: <b>{tarihYazi(s.guncelleme, { gun: false })} {saatYazi(s.guncelleme)}</b></li>
+    </ul>
+  </Fragment>
+
+  {metrobus.length > 0 && (
+    <>
+      <h2>Metrobüs saatleri</h2>
+      <HatListesi hatlar={metrobus} />
+    </>
+  )}
+
+  <h2>Durağa göre hatlar</h2>
+  <p class="giris">Hattın başladığı ya da bittiği duraklara göre. Durağa tıklayın, oradan kalkan bütün hatları görün.</p>
+  <ul class="etiketler">
+    {duraklar.map((d) => <li><a href={`/${s.slug}/durak/${d.slug}/`}>{d.ad}<small>{d.hatlar.length}</small></a></li>)}
+  </ul>
+
+  {ilceListe.length > 0 && (
+    <>
+      <h2>İlçelere göre otobüs hatları</h2>
+      <ul class="etiketler">
+        {ilceListe.map((i) => <li><a href={`/${s.slug}/ilce/${i.slug}/`}>{i.ad}<small>{i.hatlar.length}</small></a></li>)}
+      </ul>
+    </>
+  )}
+
+  <h2 id="tum-hatlar">Tüm {s.isletme} hatları</h2>
+  <input class="filtre" type="search" placeholder="Listeyi süz: hat no ya da semt" aria-label="Hat listesini süz" id="suz" />
+  {[...gruplar].map(([k, liste]) => (
+    <section class="grup">
+      <h3 class="harf-grup">{k}</h3>
+      <HatListesi hatlar={liste} />
+    </section>
+  ))}
+
+  <h2>{s.ad} gece otobüsleri</h2>
+  <p class="metin">Gece yarısından sonra kalkışı olan hatların listesi için <a href={`/${s.slug}/gece-otobusleri/`}>{s.ad} gece otobüsleri</a> sayfasına bakın.</p>
+
+  <p class="giris" style="margin-top:28px">Kaynak: <a href={s.kaynakUrl} rel="nofollow noopener">{s.kaynak}</a> ({s.lisans}). Resmi bilgi için: <a href={s.resmi} rel="nofollow noopener">{s.isletme}</a>.</p>
+</Duzen>
+<script>
+  const suz = document.getElementById('suz') as HTMLInputElement;
+  suz?.addEventListener('input', () => {
+    const q = suz.value.trim().toLocaleLowerCase('tr-TR');
+    document.querySelectorAll<HTMLElement>('section.grup').forEach((g) => {
+      let gorunen = 0;
+      g.querySelectorAll<HTMLElement>('li[data-ara]').forEach((li) => {
+        const ok = !q || li.dataset.ara!.includes(q);
+        li.hidden = !ok;
+        if (ok) gorunen++;
+      });
+      g.hidden = gorunen === 0;
+    });
+  });
+</script>

@@ -1,0 +1,61 @@
+---
+// Tüm hatlarda arama (hat kodu ya da durak adı). Liste /arama.json'dan ilk odaklanmada yüklenir.
+interface Props { sehir?: string; yerTutucu?: string }
+const { sehir = '', yerTutucu = 'Hat numarası ya da durak adı yazın: 500T, 15F, Konak…' } = Astro.props;
+---
+<div class="arama" id="ara" data-sehir={sehir}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+  <input type="search" placeholder={yerTutucu} aria-label="Hat ara" autocomplete="off" enterkeyhint="go" />
+  <ul class="sonuclar" role="listbox"></ul>
+</div>
+<script>
+  const kutu = document.getElementById('ara')!;
+  const giris = kutu.querySelector('input')!;
+  const liste = kutu.querySelector('.sonuclar')!;
+  const sehir = kutu.dataset.sehir;
+  let veri: any[] | null = null;
+  let secili = -1;
+  const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR');
+  const sade = (s: string) => kucuk(s).replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h]!).replace(/\s+/g, ' ');
+  async function yukle() {
+    if (veri) return veri;
+    const r = await fetch('/arama.json');
+    veri = ((await r.json()) as any[]).map((h) => ({ ...h, k: sade(h.k), a: sade(h.a) }));
+    return veri;
+  }
+  function kacis(s: string) {
+    return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  }
+  async function ara() {
+    const q = sade(giris.value.trim());
+    secili = -1;
+    if (!q) { liste.innerHTML = ''; return; }
+    const v = await yukle();
+    const puan = (h: any) => {
+      if (sehir && h.s !== sehir) return -1;
+      if (h.k === q) return 100;
+      if (h.k.startsWith(q)) return 80 - h.k.length;
+      const kelimeler = q.split(' ');
+      if (kelimeler.every((w) => h.a.includes(w))) return 40 - h.a.indexOf(kelimeler[0]) / 100;
+      return -1;
+    };
+    const s = v.map((h) => [puan(h), h] as const).filter(([p]) => p >= 0).sort((a, b) => b[0] - a[0]).slice(0, 12);
+    liste.innerHTML = s.length
+      ? s.map(([, h]) => `<li><a href="${h.u}"><span class="rozet ${h.s}${h.m ? ' metrobus' : ''}">${kacis(h.kod)}</span><span>${kacis(h.ad)}</span><small>${h.s === 'izmir' ? 'İzmir' : 'İstanbul'}</small></a></li>`).join('')
+      : '<li class="yok">Eşleşen hat bulunamadı.</li>';
+  }
+  giris.addEventListener('focus', yukle, { once: true });
+  giris.addEventListener('input', ara);
+  giris.addEventListener('keydown', (e) => {
+    const linkler = [...liste.querySelectorAll('a')];
+    if (!linkler.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      secili = (secili + (e.key === 'ArrowDown' ? 1 : -1) + linkler.length) % linkler.length;
+      linkler.forEach((a, i) => a.classList.toggle('secili', i === secili));
+    } else if (e.key === 'Enter') {
+      location.href = (linkler[Math.max(secili, 0)] as HTMLAnchorElement).href;
+    }
+  });
+  document.addEventListener('click', (e) => { if (!kutu.contains(e.target as Node)) liste.innerHTML = ''; });
+</script>

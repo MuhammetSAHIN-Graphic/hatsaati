@@ -1,0 +1,13 @@
+---
+import Duzen from '../layouts/Duzen.astro';
+import { SITE } from '../config/site.js';
+---
+<Duzen baslik="Hakkında ve iletişim" aciklama={`${SITE.ad} nedir, saatler nereden gelir, hatalı bilgi nasıl bildirilir?`} kirinti={[{ ad: 'Hakkında', url: '/hakkinda/' }]}>
+  <h1>Hakkında</h1>
+  <div class="metin">
+    <p>{SITE.ad}, şehir içi otobüs saatlerine hızlı ulaşmak için hazırlanmış bağımsız bir sitedir. Amacımız tek bir şey: durakta ya da evden çıkmadan önce "sıradaki otobüs kaçta?" sorusuna birkaç saniyede cevap vermek.</p>
+    <p>Saatler İstanbul ve İzmir büyükşehir belediyelerinin açık veri servislerinden her gün otomatik alınır. Ayrıntılar için <a href="/kaynaklar/">kaynaklar</a> sayfasına bakın.</p>
+    <h2>İletişim</h2>
+    <p>Hatalı ya da eksik bir saat görürseniz, ya da yeni bir şehir eklenmesini isterseniz <a href={`mailto:iletisim@${SITE.alan}`}>iletisim@{SITE.alan}</a> adresine yazabilirsiniz.</p>
+  </div>
+</Duzen>

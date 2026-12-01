@@ -1,0 +1,108 @@
+---
+// Not (Astro boşluk tuzağı): metin ile <a>/<b>/{ifade} arasında satır kırma; aynı satırda tut.
+import '../styles/genel.css';
+import { SITE } from '../config/site.js';
+import { GUNCELLEME, sehirler } from '../lib/veri.js';
+import { tarihYazi, saatYazi } from '../lib/metin.js';
+
+interface Props {
+  baslik: string;
+  aciklama: string;
+  kirinti?: { ad: string; url: string }[];
+  noindex?: boolean;
+  ld?: object[];
+}
+const { baslik, aciklama, kirinti = [], noindex = false, ld = [] } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+const tamBaslik = baslik.includes(SITE.ad) ? baslik : `${baslik} | ${SITE.ad}`;
+const yapilar = [
+  kirinti.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [{ ad: 'Ana sayfa', url: '/' }, ...kirinti].map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: k.ad, item: new URL(k.url, SITE.url).href })),
+      }
+    : { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.ad, url: SITE.url + '/', inLanguage: 'tr-TR' },
+  ...ld,
+];
+const kahramanVar = Astro.slots.has('kahraman');
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tamBaslik}</title>
+    <meta name="description" content={aciklama} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.ad} />
+    <meta property="og:title" content={tamBaslik} />
+    <meta property="og:description" content={aciklama} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="tr_TR" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#11161d" />
+    {yapilar.map((y) => <script type="application/ld+json" set:html={JSON.stringify(y)} />)}
+    {SITE.adsenseKimlik && (
+      <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseKimlik}`} crossorigin="anonymous"></script>
+    )}
+  </head>
+  <body>
+    <header class="ust">
+      <div class="kap">
+        <a class="logo" href="/" aria-label={SITE.ad}>
+          <span class="amblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#11161d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <span>Hat<b>Saati</b></span>
+        </a>
+        <nav>
+          {sehirler.map((s) => <a href={`/${s.slug}/`}>{s.ad}</a>)}
+          <a class="mobil-gizle" href="/kaynaklar/">Kaynaklar</a>
+        </nav>
+      </div>
+    </header>
+    {kahramanVar && (
+      <section class="kahraman">
+        <div class="kap">
+          {kirinti.length > 0 && (
+            <nav class="kirinti" aria-label="Konum">
+              <a href="/">Ana sayfa</a>
+              {kirinti.map((k, i) => (
+                <>
+                  <span aria-hidden="true">›</span>
+                  {i === kirinti.length - 1 ? <span>{k.ad}</span> : <a href={k.url}>{k.ad}</a>}
+                </>
+              ))}
+            </nav>
+          )}
+          <slot name="kahraman" />
+        </div>
+      </section>
+    )}
+    <main class="kap">
+      {!kahramanVar && kirinti.length > 0 && (
+        <nav class="kirinti" aria-label="Konum">
+          <a href="/">Ana sayfa</a>
+          {kirinti.map((k) => (<><span aria-hidden="true">›</span><a href={k.url}>{k.ad}</a></>))}
+        </nav>
+      )}
+      <slot />
+    </main>
+    <footer>
+      <div class="kap">
+        <p>Saatler belediyelerin açık veri servislerinden (İBB ve İzmir Büyükşehir Belediyesi) her gün otomatik derlenen <b>planlanan</b> kalkış saatleridir. Trafik, arıza ve bayram tarifeleri nedeniyle gerçek kalkış farklı olabilir. Son güncelleme: <b>{tarihYazi(GUNCELLEME, { gun: false })} {saatYazi(GUNCELLEME)}</b>.</p>
+        <nav class="alt-baglantilar" aria-label="Şehirler">
+          {sehirler.map((s) => (
+            <>
+              <a href={`/${s.slug}/`}>{s.ad} otobüs saatleri</a>
+              <a href={`/${s.slug}/gece-otobusleri/`}>{s.ad} gece otobüsleri</a>
+            </>
+          ))}
+        </nav>
+        <p><a href="/kaynaklar/">Kaynaklar ve lisans</a><a href="/hakkinda/">Hakkında</a><a href="/gizlilik/">Gizlilik</a></p>
+        <p>© {new Date().getFullYear()} {SITE.ad}. İETT, ESHOT ya da belediyelerin resmi sitesi değildir.</p>
+      </div>
+    </footer>
+  </body>
+</html>
