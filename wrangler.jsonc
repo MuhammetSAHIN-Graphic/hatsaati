@@ -8,5 +8,9 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
-  "workers_dev": true
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "hatsaati.com.tr", "custom_domain": true },
+    { "pattern": "www.hatsaati.com.tr", "custom_domain": true }
+  ]
 }
