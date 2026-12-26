@@ -1,1 +1,1 @@
-{"kaynaklar":{"izmir":{"basarili":true,"zaman":"2026-12-24T20:32","hat":448,"saatsiz":0,"hata":""},"istanbul":{"basarili":false,"zaman":"2026-12-22T20:20","hat":775,"saatsiz":7,"hata":"POST https://api.ibb.gov.tr/iett/UlasimAnaVeri/HatDurakGuzergah.asmx -> HTTP 500","hataZamani":"2026-12-24T20:32"}},"guncelleme":"2026-12-24T20:32"}
+{"kaynaklar":{"izmir":{"basarili":true,"zaman":"2026-12-26T11:48","hat":448,"saatsiz":0,"hata":""},"istanbul":{"basarili":true,"zaman":"2026-12-26T11:48","hat":775,"saatsiz":6,"hata":""}},"guncelleme":"2026-12-26T11:48"}
